@@ -122,6 +122,7 @@ public:
         NETWORK_MEDIA,
         NETWORK_MEDIA_PROGRESS,
         NETWORK_MEDIA_DURATION,
+        NETWORK_MEDIA_PLAYCOUNT,
         URL
     };
 

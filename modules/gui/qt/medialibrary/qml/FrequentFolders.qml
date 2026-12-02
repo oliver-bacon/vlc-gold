@@ -128,7 +128,58 @@ FocusScope {
             })
     }
 
+    // video folders of the library, as Videos › Folders lists them
+    MLFolderModel {
+        id: allLibraryFolders
+        ctx: MainCtx
+    }
+
+    VideoLibraryFolderFilter {
+        id: libraryFolders
+        sourceModel: allLibraryFolders
+        hiddenUrls: VLCConfig.musicFolders()
+    }
+
+    function _normalized(url) {
+        return decodeURIComponent(String(url)).replace(/\/+$/, "").toLowerCase()
+    }
+
+    // a folder inside the library opens in Videos › Folders, with the same
+    // title as when it is reached from there ("Videos › Shows › S02");
+    // other folders open in the file browser
     function _open(folder) {
+        const target = _normalized(folder.url)
+        for (let i = 0; i < libraryFolders.count; ++i) {
+            const rootUrl = String(libraryFolders.data(libraryFolders.index(i, 0), Qt.UserRole + 3)).replace(/\/+$/, "")
+            const rootNorm = _normalized(rootUrl)
+            if (target !== rootNorm && !target.startsWith(rootNorm + "/"))
+                continue
+
+            // the folders below the library folder, by their encoded URL parts
+            // (counted in segments: the two URLs may be encoded differently)
+            const rootDepth = rootNorm.split("/").length
+            const rel = String(folder.url).replace(/\/+$/, "").split("/").slice(rootDepth)
+                .filter((p) => p !== "")
+            const crumbs = []
+            const urls = []
+            // with a single library folder, Videos already shows its content
+            if (libraryFolders.count > 1) {
+                crumbs.push(decodeURIComponent(rootUrl.substring(rootUrl.lastIndexOf("/") + 1)))
+                urls.push(rootUrl)
+            }
+            let url = rootUrl
+            for (const part of rel) {
+                url += "/" + part
+                crumbs.push(decodeURIComponent(part))
+                urls.push(url)
+            }
+            if (crumbs.length === 0)
+                History.push(["video", "folders"])
+            else
+                History.push(["video", "folders"], { "url": urls[urls.length - 1],
+                                                     "crumbs": crumbs, "urls": urls })
+            return
+        }
         History.push(["network", "browse"], { "tree": VLCConfig.browseNode(folder.url) })
     }
 

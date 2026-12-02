@@ -34,33 +34,35 @@ Row {
 
     spacing: VLCStyle.margin_xxsmall
 
-    readonly property ColorContext colorContext: ColorContext {
-        id: theme
-        colorSet: ColorContext.Badge
-    }
-
     Repeater {
         id: repeater
 
+        // VLC Redesign: small dark translucent badges with white text, like
+        // the other badges on covers
         delegate: T.Label {
             id: label
 
-            padding: VLCStyle.margin_xxxsmall
+            // fixed height with the text centered in it (padding alone left
+            // the text off center)
+            height: VLCStyle.dp(18, VLCStyle.scale)
+            topPadding: 0
+            bottomPadding: 0
+            leftPadding: VLCStyle.dp(6, VLCStyle.scale)
+            rightPadding: VLCStyle.dp(6, VLCStyle.scale)
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
 
             visible: index < root.labels.length
             text: index >= root.labels.length ? "" :  root.labels[index]
 
-            font.pixelSize: VLCStyle.fontSize_normal
+            font.pixelSize: VLCStyle.fontSize_small
+            font.weight: Font.DemiBold
 
-            horizontalAlignment: Text.AlignRight
-
-            color: theme.fg.primary
+            color: "white"
 
             background: Rectangle {
-                anchors.fill: label
-                color: theme.bg.primary
-                opacity: 0.5
-                radius: VLCStyle.dp(3, VLCStyle.scale)
+                color: Qt.rgba(0, 0, 0, 0.6)
+                radius: VLCStyle.dp(4, VLCStyle.scale)
             }
 
             Accessible.ignored: true

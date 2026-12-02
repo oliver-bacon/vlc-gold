@@ -342,6 +342,10 @@ Widgets.PageExt {
             return MainCtx.mediaLibrary.folderCover(root._atRoot ? model.url : model.mrl)
         }
         readonly property real progress: isFolder ? 0 : (model.progress ?? 0)
+        // played to the end: near the end, or played through once (the
+        // progress is reset then) and not started again
+        readonly property bool watched: !isFolder && (progress >= 0.95
+                                        || ((model.playcount ?? 0) > 0 && !(progress > 0)))
 
         padding: VLCStyle.margin_xxsmall
 
@@ -370,11 +374,14 @@ Widgets.PageExt {
                 Layout.preferredWidth: entry.grid ? VLCStyle.gridCover_video_width : VLCStyle.dp(64, VLCStyle.scale)
                 Layout.preferredHeight: entry.grid ? VLCStyle.gridCover_video_height : VLCStyle.dp(36, VLCStyle.scale)
                 Layout.alignment: Qt.AlignHCenter
-                radius: VLCStyle.dp(4, VLCStyle.scale)
+                // rounded like the other video cards (clip: true only clips
+                // to the rectangle, the corners of the picture stayed square)
+                radius: entry.grid ? VLCStyle.gridCover_radius : VLCStyle.dp(4, VLCStyle.scale)
                 color: theme.bg.secondary
-                clip: true
 
-                Image {
+                readonly property bool _barVisible: entry.watched || entry.progress > 0
+
+                Widgets.ImageExt {
                     id: cover
                     anchors.fill: parent
                     source: entry.artwork
@@ -382,6 +389,11 @@ Widgets.PageExt {
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     visible: status === Image.Ready
+                    radius: parent.radius
+                    // square bottom corners above the progress bar, as in
+                    // VideoGridItem
+                    radiusBottomLeft: parent._barVisible ? 0 : radius
+                    radiusBottomRight: parent._barVisible ? 0 : radius
                 }
                 Widgets.IconLabel {
                     anchors.centerIn: parent
@@ -406,24 +418,27 @@ Widgets.PageExt {
                         font.pixelSize: VLCStyle.icon_small
                     }
                 }
-                // watched part
+                // watched part; a full bar once the video was watched to the end
                 Rectangle {
                     anchors { left: parent.left; bottom: parent.bottom }
                     height: VLCStyle.dp(3, VLCStyle.scale)
-                    width: parent.width * Math.max(0, Math.min(1, entry.progress))
-                    visible: entry.progress > 0
+                    width: parent.width * (entry.watched ? 1 : Math.max(0, Math.min(1, entry.progress)))
+                    visible: parent._barVisible
                     color: theme.accent
                 }
             }
 
+            // in the grid exactly as wide as the picture, so that it starts
+            // at the picture's left edge
             Text {
-                Layout.fillWidth: true
+                Layout.fillWidth: !entry.grid
                 Layout.preferredWidth: entry.grid ? VLCStyle.gridCover_video_width : -1
+                Layout.maximumWidth: entry.grid ? VLCStyle.gridCover_video_width : Number.POSITIVE_INFINITY
                 Layout.alignment: entry.grid ? Qt.AlignHCenter : Qt.AlignVCenter
                 text: entry.name
                 elide: Text.ElideMiddle
                 maximumLineCount: 1
-                color: entry.progress >= 0.95 ? theme.fg.secondary : theme.fg.primary
+                color: entry.watched ? theme.fg.secondary : theme.fg.primary
                 font.pixelSize: VLCStyle.fontSize_normal
             }
 

@@ -91,27 +91,32 @@ Widgets.GridItem {
         implicitWidth: root.pictureWidth
         implicitHeight: root.pictureHeight
 
-        Widgets.ScaledImage {
-            id: image
+        // VLC Redesign: new media get an accent dot near the top right corner
+        Rectangle {
+            anchors {
+                right: parent.right
+                top: parent.top
+                margins: VLCStyle.margin_xsmall
+            }
 
-            anchors.right: parent.right
-            anchors.top: parent.top
-
-            width: VLCStyle.gridItem_newIndicator
+            width: VLCStyle.dp(8, VLCStyle.scale)
             height: width
+            radius: width / 2
 
             visible: root.showNewIndicator
+            color: root.colorContext.accent
 
-            source: VLCStyle.newIndicator
+            Accessible.ignored: true
         }
 
+        // quality badges (HD, 5.1...) in the bottom left corner
         Widgets.VideoQualityLabels {
             anchors {
-                top: parent.top
-                right: parent.right
-                topMargin: VLCStyle.margin_xxsmall
-                leftMargin: VLCStyle.margin_xxsmall
-                rightMargin: VLCStyle.margin_xxsmall
+                left: parent.left
+                bottom: parent.bottom
+                // same gap to both edges; the progress bar (3 px) fits below
+                leftMargin: VLCStyle.margin_xsmall
+                bottomMargin: VLCStyle.margin_xsmall
             }
 
             labels: root.labels

@@ -594,6 +594,13 @@ QVariant NetworkMediaModel::data( const QModelIndex& index, int role ) const
 
             return {};
         }
+        case NETWORK_MEDIA_PLAYCOUNT:
+        {
+            if (item->media.valid())
+                return item->media.playCount();
+
+            return {};
+        }
         case URL:
             return item->uri;
         default:
@@ -613,6 +620,7 @@ QHash<int, QByteArray> NetworkMediaModel::roleNames() const
     roles[NETWORK_MEDIA] = QByteArrayLiteral("media");
     roles[NETWORK_MEDIA_PROGRESS] = QByteArrayLiteral("progress");
     roles[NETWORK_MEDIA_DURATION] = QByteArrayLiteral("duration");
+    roles[NETWORK_MEDIA_PLAYCOUNT] = QByteArrayLiteral("playcount");
     roles[URL] = QByteArrayLiteral("url");
 
     return roles;
