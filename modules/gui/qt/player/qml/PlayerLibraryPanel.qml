@@ -376,9 +376,28 @@ FocusScope {
         return false
     }
 
+    // the browser and the player encode the same file differently ("%20" or
+    // a space, "D:" or "d:"): compare decoded and case-folded
+    function _normalizedMrl(mrl) {
+        let s = String(mrl)
+        try { s = decodeURIComponent(s) } catch (e) {}
+        return s.toLowerCase()
+    }
+
+    readonly property string _currentMrl: Player.url.toString() !== "" ? _normalizedMrl(Player.url) : ""
+
+    // played to the end: near the end, or played through once (the progress
+    // is reset then) and not started again
+    function _rowIsWatched(d) {
+        if (_rowIsNav(d))
+            return false
+        const progress = Number(d.progress ?? 0)
+        return progress >= 0.95 || (Number(d.playcount ?? 0) > 0 && !(progress > 0))
+    }
+
     function _rowIsCurrent(d) {
         const mrl = d.mrl ?? d.url
-        return !!mrl && String(mrl) === String(Player.url)
+        return !!mrl && _currentMrl !== "" && _normalizedMrl(mrl) === _currentMrl
     }
 
     function _open(index, d) {
@@ -933,6 +952,17 @@ FocusScope {
             boundsBehavior: Flickable.StopAtBounds
             model: root._model
 
+            // bring the media being played into view when its folder loads
+            function _showCurrent() {
+                for (let i = 0; i < root._count; ++i) {
+                    if (root._rowIsCurrent(root._rowData(i))) {
+                        positionViewAtIndex(i, ListView.Contain)
+                        return
+                    }
+                }
+            }
+            onCountChanged: Qt.callLater(_showCurrent)
+
             // "Add" row of the Videos and Music roots (Figma "sidebar" frame)
             header: T.ItemDelegate {
                 id: addRow
@@ -991,6 +1021,7 @@ FocusScope {
                 }
                 readonly property bool isNav: root._rowIsNav(rowData)
                 readonly property bool isCurrent: root._rowIsCurrent(rowData)
+                readonly property bool isWatched: root._rowIsWatched(rowData)
                 // folders always show the folder icon
                 readonly property string artwork: isNav ? "" : root._rowArtwork(rowData)
 
@@ -1001,9 +1032,21 @@ FocusScope {
 
                 Accessible.name: root._rowTitle(rowData)
 
+                // the media being played: accent tint and a bar on the left
                 background: Rectangle {
                     radius: 4 * root.dp1
-                    color: row.hovered ? root.hoverColor : "transparent"
+                    color: row.isCurrent ? Qt.alpha(root.accentColor, row.hovered ? 0.24 : 0.16)
+                         : (row.hovered ? root.hoverColor : "transparent")
+
+                    Rectangle {
+                        visible: row.isCurrent
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 3 * root.dp1
+                        height: parent.height - 8 * root.dp1
+                        radius: width / 2
+                        color: root.accentColor
+                    }
                 }
 
                 contentItem: RowLayout {
@@ -1021,6 +1064,13 @@ FocusScope {
                             fillMode: Image.PreserveAspectCrop
                             visible: status === Image.Ready
                             asynchronous: true
+                        }
+                        // watched to the end: a full accent bar, as in the library
+                        Rectangle {
+                            visible: row.isWatched
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            height: 2 * root.dp1
+                            color: root.accentColor
                         }
                         Text {
                             anchors.centerIn: parent
@@ -1040,8 +1090,9 @@ FocusScope {
                         elide: Text.ElideMiddle
                         font.pixelSize: VLCStyle.fontSize_normal
                         color: row.isCurrent ? root.accentColor
-                             : ((row.rowData.progress ?? 0) >= 0.95 ? root.dimColor : root.titleColor)
+                             : (row.isWatched ? root.dimColor : root.titleColor)
                     }
+
 
                     // add to the play queue
                     Widgets.IconToolButton {

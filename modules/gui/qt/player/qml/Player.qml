@@ -97,8 +97,16 @@ FocusScope {
     property bool _libraryLoaded: false
     property string _pendingLibraryFolder: ""
 
-    // top bar folder button: the compact library at the media's folder
+    // the library was opened at the media's folder by the folder button
+    property bool _libraryAtMediaFolder: false
+
+    // top bar folder button: the compact library at the media's folder;
+    // a second click closes it again
     function showMediaFolderInLibrary() {
+        if (libraryVisible && _libraryAtMediaFolder) {
+            libraryVisible = false
+            return
+        }
         const url = String(Player.url)
         const folder = url.substring(0, url.lastIndexOf("/"))
         libraryVisible = true
@@ -106,11 +114,14 @@ FocusScope {
             libraryPanelLoader.item.showFolder(folder)
         else
             _pendingLibraryFolder = folder
+        _libraryAtMediaFolder = true
     }
 
     onLibraryVisibleChanged: {
         if (libraryVisible)
             _libraryLoaded = true
+        else
+            _libraryAtMediaFolder = false
     }
 
     // Settings
@@ -1197,10 +1208,30 @@ FocusScope {
 
         z: 1
         active: rootPlayer._libraryLoaded
-        visible: rootPlayer.libraryVisible && status === Loader.Ready
         width: item ? item.implicitWidth : 0
 
         source: "qrc:///qt/qml/VLC/Player/PlayerLibraryPanel.qml"
+
+        // VLC Gold: shown while open, and faded out with the top bar and the
+        // controls when they hide over the video (it stayed on screen alone)
+        readonly property bool _shown: rootPlayer.libraryVisible && status === Loader.Ready
+        visible: false
+        opacity: 0.0
+
+        Binding on state {
+            when: playerToolbarVisibilityFSM.started
+            value: (libraryPanelLoader._shown && !MainCtx.minimalView
+                    && (playerToolbarVisibilityFSM.isVisible || rootPlayer._controlsUnderVideo)) ? "visible" : "hidden"
+        }
+
+        FadeControllerStateGroup {
+            target: libraryPanelLoader
+        }
+
+        // the controls stay while the mouse is on the panel, as on the top bar
+        HoverHandler {
+            onHoveredChanged: rootPlayer.lockUnlockAutoHide(hovered)
+        }
 
         onLoaded: {
             if (rootPlayer._pendingLibraryFolder !== "") {
@@ -1428,6 +1459,13 @@ FocusScope {
     Connections {
         target: MainCtx
         function onNavBoxToggled() { interactiveAutoHideTimer.restart() }
+    }
+
+    // another media may be in another folder: the folder button shows it
+    // instead of closing the library
+    Connections {
+        target: Player
+        function onInputChanged() { rootPlayer._libraryAtMediaFolder = false }
     }
 
     Connections {
