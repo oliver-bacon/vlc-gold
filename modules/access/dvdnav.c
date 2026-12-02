@@ -442,6 +442,13 @@ static int AccessDemuxOpen ( vlc_object_t *p_this )
     if( !strncasecmp(p_demux->psz_url, "dvd", 3) )
         forced = true;
 
+    /* VLC Gold: a folder holding VIDEO_TS is still a folder when it is only
+     * listed (browsing, preparsing): opened as a DVD here, the listing never
+     * finished and the folder showed "Loading..." forever. Playing the
+     * folder (or dvd://) still opens the DVD. */
+    if( !forced && p_demux->b_preparsing )
+        return VLC_EGENERIC;
+
     if( !p_demux->psz_filepath || !*p_demux->psz_filepath )
     {
         /* Only when selected */
