@@ -81,6 +81,11 @@ Widgets.IconToolButton {
         sourceComponent: TracksPopover {
             id: menu
 
+            // the button is the parent (not the zero-size Loader): a press on
+            // the button is then not "outside", so a second click closes the
+            // popover instead of it closing on press and opening again
+            parent: root
+
             x: root.width - width
             y: -height - VLCStyle.margin_small - VLCStyle.margin_large
 
