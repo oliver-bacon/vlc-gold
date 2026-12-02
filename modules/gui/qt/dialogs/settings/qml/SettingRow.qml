@@ -989,14 +989,29 @@ FocusScope {
         id: textComponent
 
         InputField {
+            id: textField
             implicitWidth: root.controlWidth
             text: String(root.value ?? "")
             echoMode: (root.type === "password") ? TextInput.Password : TextInput.Normal
-            onEditingFinished: {
+
+            // editingFinished alone needs Enter or a focus change: typing a
+            // value and then closing the window or changing the page lost it
+            function commit() {
+                textSaveTimer.stop()
                 if (text !== String(root.value ?? ""))
                     root.write(text)
             }
+            onEditingFinished: commit()
+            onTextEdited: if (root.type !== "rgb") textSaveTimer.restart()
+            Component.onDestruction: commit()
             Accessible.name: root.row.label
+
+            Timer { id: textSaveTimer; interval: 600; onTriggered: textField.commit() }
+            // the settings window is hidden, not destroyed, when it closes
+            Connections {
+                target: textField.Window.window
+                function onVisibleChanged() { textField.commit() }
+            }
         }
     }
 
@@ -1052,11 +1067,21 @@ FocusScope {
                 id: pathField
                 Layout.preferredWidth: root.controlWidth - VLCStyle.dp(100, VLCStyle.scale) - VLCStyle.margin_xsmall
                 text: String(root.value ?? "")
-                onEditingFinished: {
+                function commit() {
+                    pathSaveTimer.stop()
                     if (text !== String(root.value ?? ""))
                         root.write(text)
                 }
+                onEditingFinished: commit()
+                onTextEdited: pathSaveTimer.restart()
+                Component.onDestruction: commit()
                 Accessible.name: root.row.label
+
+                Timer { id: pathSaveTimer; interval: 600; onTriggered: pathField.commit() }
+                Connections {
+                    target: pathField.Window.window
+                    function onVisibleChanged() { pathField.commit() }
+                }
             }
 
             SettingButton {

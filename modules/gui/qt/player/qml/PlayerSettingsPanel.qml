@@ -1151,7 +1151,21 @@ PlayerSidePopup {
         font.pixelSize: 14 * root.dp1
         text: { root.configRevision; return String(VLCConfig.value(option) ?? "") }
         background: FieldBackground { focused: configBox.activeFocus }
-        onEditingFinished: VLCConfig.setValue(option, text)
+        // also saved while typing and when the panel closes: editingFinished
+        // alone needs Enter or a focus change
+        function commit() {
+            configSaveTimer.stop()
+            if (option !== "" && text !== String(VLCConfig.value(option) ?? ""))
+                VLCConfig.setValue(option, text)
+        }
+        onEditingFinished: commit()
+        onTextEdited: configSaveTimer.restart()
+        Component.onDestruction: commit()
+        Timer { id: configSaveTimer; interval: 600; onTriggered: configBox.commit() }
+        Connections {
+            target: root
+            function onClosed() { configBox.commit() }
+        }
     }
 
     // hex value and a swatch in one text box
