@@ -109,7 +109,7 @@ Window {
 
                     Image {
                         Layout.alignment: Qt.AlignHCenter
-                        source: SVGColorImage.colorize("qrc:///misc/cone.svg").accent(root.accent).uri()
+                        source: SVGColorImage.colorize("qrc:///misc/cone_rounded.svg").accent(root.accent).uri()
                         sourceSize: Qt.size(120 * root.dp1, 120 * root.dp1)
                     }
                     Text {

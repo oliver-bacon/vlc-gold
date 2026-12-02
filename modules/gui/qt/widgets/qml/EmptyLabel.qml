@@ -77,7 +77,7 @@ T.Control {
             fillMode: Image.PreserveAspectFit
 
             // VLC Redesign: empty views show the cone
-            source: SVGColorImage.colorize("qrc:///misc/cone.svg").accent(theme.accent).uri()
+            source: SVGColorImage.colorize("qrc:///misc/cone_rounded.svg").accent(theme.accent).uri()
         }
 
         T.Label {
