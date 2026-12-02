@@ -487,6 +487,15 @@ if [ "$PREBUILT" = "yes" ]; then
     else
         make prebuilt || PREBUILT_FAILED=yes
     fi
+    # Rebuild contribs patched locally on top of the prebuilt package,
+    # e.g. VLC_CONTRIB_REBUILD="medialibrary upnp"
+    if [ -z "$PREBUILT_FAILED" ] && [ -n "$VLC_CONTRIB_REBUILD" ]; then
+        make -j$JOBS tools
+        for pkg in $VLC_CONTRIB_REBUILD; do
+            rm -f ".$pkg"
+            make ".$pkg" || PREBUILT_FAILED=yes
+        done
+    fi
 else
     PREBUILT_FAILED=yes
 fi
