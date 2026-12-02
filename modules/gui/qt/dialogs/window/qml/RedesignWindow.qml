@@ -146,7 +146,7 @@ Window {
             id: closeButton
 
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-            iconTxt: ((MainCtx.osName === MainCtx.Windows) && (MainCtx.osVersion >= 10)) ? "" : VLCIcons.window_close
+            iconTxt: ((MainCtx.osName === MainCtx.Windows) && (MainCtx.osVersion >= 10)) ? "\uE8BB" : VLCIcons.window_close
             isThemeDark: WinStyle.window.palette.isDark
             color: hovered ? "white" : WinStyle.window.fg.primary
             hoverColor: "red"
