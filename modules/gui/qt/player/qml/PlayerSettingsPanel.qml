@@ -650,8 +650,15 @@ PlayerSidePopup {
                 Layout.fillWidth: false
                 unit: "px"
                 value: { root.configRevision; return Number(VLCConfig.value("sub-margin") ?? 0) || 0 }
-                onEdited: (v) => VLCConfig.setValue("sub-margin", v)
+                onEdited: (v) => root.setSubtitleOption("sub-margin", v)
             }
+        }
+        FxSlider {
+            from: 0; to: 300; stepSize: 1
+            tickLabels: ["0 px", "150 px", "300 px"]
+            tickCount: 6
+            value: { root.configRevision; return Number(VLCConfig.value("sub-margin") ?? 0) || 0 }
+            onMoved: root.setSubtitleOption("sub-margin", Math.round(value))
         }
 
         // video 8:00: size values as "Relative" (named steps) or "Scale"
@@ -707,6 +714,13 @@ PlayerSidePopup {
                 onEdited: (v) => root.setTextScale(v)
             }
         }
+        FxSlider {
+            visible: root.subtitleSizeScale
+            from: 10; to: 500; stepSize: 5
+            tickCount: 7
+            value: root.textScale
+            onMoved: root.setTextScale(Math.round(value))
+        }
         Row2 {
             visible: root.subtitleSizeScale && VLCConfig.exists("freetype-outline-thickness")
             label: qsTr("Outline Thickness")
@@ -719,6 +733,14 @@ PlayerSidePopup {
                 onEdited: (v) => root.setSubtitleOption("freetype-outline-thickness", Math.min(50, v))
             }
         }
+        FxSlider {
+            visible: root.subtitleSizeScale && VLCConfig.exists("freetype-outline-thickness")
+            from: 0; to: 50; stepSize: 1
+            tickLabels: ["0 %", "25 %", "50 %"]
+            tickCount: 10
+            value: { root.configRevision; return Number(VLCConfig.value("freetype-outline-thickness") ?? 4) }
+            onMoved: root.setSubtitleOption("freetype-outline-thickness", Math.round(value))
+        }
         Row2 {
             visible: root.subtitleSizeScale && VLCConfig.exists("freetype-background-opacity")
             label: qsTr("Background Opacity")
@@ -730,6 +752,14 @@ PlayerSidePopup {
                 value: { root.configRevision; return Math.round(Number(VLCConfig.value("freetype-background-opacity") ?? 0) * 100 / 255) }
                 onEdited: (v) => root.setSubtitleOption("freetype-background-opacity", Math.round(Math.min(100, v) * 255 / 100))
             }
+        }
+        FxSlider {
+            visible: root.subtitleSizeScale && VLCConfig.exists("freetype-background-opacity")
+            from: 0; to: 100; stepSize: 1
+            tickLabels: ["0 %", "50 %", "100 %"]
+            tickCount: 4
+            value: { root.configRevision; return Math.round(Number(VLCConfig.value("freetype-background-opacity") ?? 0) * 100 / 255) }
+            onMoved: root.setSubtitleOption("freetype-background-opacity", Math.round(value * 255 / 100))
         }
 
     }
