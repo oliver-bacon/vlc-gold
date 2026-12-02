@@ -28,6 +28,7 @@
 
 #include "qt.hpp"
 
+#include <QTimer>
 #include <QQmlEngine>
 #include <QJSEngine>
 
@@ -949,12 +950,17 @@ void MainCtx::onWindowClose( QWindow* )
     //after the main interface, and it requires (at least with OpenGL) that the OpenGL context
     //from the main window is still valid.
     //vlc_window_ReportClose is currently stubbed
-    if (playerController && playerController->hasVideoOutput()) {
-        connect(playerController, &PlayerController::playingStateChanged, [this](PlayerController::PlayingState state){
+    if (playerController && playerController->hasVideoOutput()
+        && playerController->getPlayingState() != PlayerController::PLAYING_STATE_STOPPED) {
+        // the window is already hidden: quit once the player stopped, and
+        // anyway after a few seconds, a player that never reports "stopped"
+        // (stuck input or decoder) kept the process running without a window
+        connect(playerController, &PlayerController::playingStateChanged, this, [this](PlayerController::PlayingState state){
             if (state == PlayerController::PLAYING_STATE_STOPPED) {
                 emit askToQuit();
             }
         });
+        QTimer::singleShot(3000, this, [this]() { emit askToQuit(); });
         playlistController->stop();
     }
     else

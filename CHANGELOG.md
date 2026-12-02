@@ -3,6 +3,17 @@
 All notable changes of VLC Gold. Versions use the tag scheme
 `redesign-vX.Y.Z`, so they cannot clash with VLC's own tags.
 
+## Unreleased
+
+### Fixed
+- Windows: VLC Gold could stay running without a window after quitting, and the next
+  start opened a second VLC Gold with a broken library. Closing the window with a video
+  open now quits after 3 s even if playback never reports that it stopped, and a process
+  that takes longer than 10 s to close is ended
+- Settings: text fields (e.g. the preferred subtitle language) are saved while typing and
+  when the window closes, not only after Enter or clicking elsewhere
+- The audio and subtitle buttons of the player close their popover when clicked again
+
 ## redesign-v1.0.0
 
 ### Added

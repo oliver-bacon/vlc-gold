@@ -76,6 +76,19 @@ static void PrioritizeSystem32(void)
     SetProcessMitigationPolicy( ProcessImageLoadPolicy, &m, sizeof( m ) );
 }
 
+#define EXIT_WATCHDOG_MS 10000
+
+static DWORD WINAPI ExitWatchdog(LPVOID data)
+{
+    (void)data;
+    Sleep(EXIT_WATCHDOG_MS);
+    fprintf(stderr, "VLC Gold: quitting took longer than %d s, ending the process\n",
+            EXIT_WATCHDOG_MS / 1000);
+    fflush(stderr);
+    TerminateProcess(GetCurrentProcess(), 0);
+    return 0;
+}
+
 static void vlc_kill(void *data)
 {
     HANDLE *semp = data;
@@ -225,6 +238,15 @@ int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance,
         WaitForSingleObject(sem, INFINITE);
         CloseHandle(sem);
 
+        /* VLC Gold: a module that never finishes closing (a stuck input,
+         * decoder or library scan) kept the process alive without a window,
+         * holding the media library, and the next VLC started beside it with
+         * a library it could not open. The settings are already saved at
+         * this point, so end the process if closing takes too long. */
+        HANDLE watchdog = CreateThread(NULL, 0, ExitWatchdog, NULL, 0, NULL);
+        if (watchdog != NULL)
+            CloseHandle(watchdog);
+
         libvlc_release (vlc);
     }
     else
@@ -241,5 +263,14 @@ int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance,
         free (argv[i]);
 
     (void)hInstance; (void)hPrevInstance; (void)lpCmdLine; (void)nCmdShow;
+
+    /* VLC Gold: libvlc is fully released and the settings are saved, but
+     * ExitProcess() would still run the DLL detach handlers of the plugins
+     * that stay loaded (Qt), and one of them waits forever for a thread
+     * ExitProcess() has already killed (the watchdog above included): the
+     * window was gone but vlc.exe never exited. Nothing is left to clean up,
+     * so end the process here. */
+    fflush(NULL);
+    TerminateProcess(GetCurrentProcess(), 0);
     return 0;
 }
