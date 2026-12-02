@@ -32,7 +32,6 @@ Unicode true
 ; !define INSTALL_ACTIVEX
 
 Var ReinstallType
-Var ReinstallUninstallBtn
 Var PerformUpdate
 Var PreviousVersion
 Var PreviousVersionState
@@ -82,50 +81,30 @@ RequestExecutionLevel admin
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ; MUI Settings
-  !define MUI_ABORTWARNING
   !define MUI_ICON "vlc.ico"
   !define MUI_UNICON "vlc.ico"
-  !define MUI_COMPONENTSPAGE_SMALLDESC
+  ; VLC Gold: our own pages in the style of the app (helpers/goldui.nsh);
+  ; MUI only gives the languages and the progress page
+  !define MUI_INSTFILESPAGE_COLORS "EAEAEA 0E0E0E"
+  !define MUI_CUSTOMFUNCTION_GUIINIT GoldWindow
+  !define MUI_CUSTOMFUNCTION_UNGUIINIT un.GoldWindow
 
-  ; Banner (welcome and finish page) for installer
-  !define MUI_WELCOMEFINISHPAGE_BITMAP "NSIS/vlc_branding.bmp"
-  ; Banner for uninstaller
-  !define MUI_UNWELCOMEFINISHPAGE_BITMAP "NSIS/vlc_branding.bmp"
-
-; Installer pages
-  ; Welcome page
-    !define MUI_PAGE_CUSTOMFUNCTION_PRE PageFastUpdatePre
-    !define MUI_WELCOMEPAGE_TITLE_3LINES
-    !insertmacro MUI_PAGE_WELCOME
-  ; Optional update page
-    Page custom PageReinstall PageLeaveReinstall
-  ; License page
-    !define MUI_LICENSEPAGE_BUTTON $(^NextBtn)
-    !define MUI_LICENSEPAGE_TEXT_BOTTOM "$(License_NextText)"
-    !define MUI_PAGE_CUSTOMFUNCTION_PRE PageSkipPre
-    !insertmacro MUI_PAGE_LICENSE "COPYING.txt"
-  ; Components page
-    !define MUI_PAGE_CUSTOMFUNCTION_PRE PageComponentsPre
-    !insertmacro MUI_PAGE_COMPONENTS
-  ; Directory page
-    !define MUI_PAGE_CUSTOMFUNCTION_PRE PageDirectoryPre
-    !insertmacro MUI_PAGE_DIRECTORY
-  ; Instfiles page
+; Installer pages: Welcome, License, Options, Location, Install, Done
+    Page custom GoldWelcomePage
+    Page custom GoldLicensePage
+    Page custom GoldOptionsPage GoldOptionsLeave
+    Page custom GoldLocationPage GoldLocationLeave
+    !define MUI_PAGE_CUSTOMFUNCTION_PRE GoldInstfilesPre
+    !define MUI_PAGE_CUSTOMFUNCTION_SHOW GoldInstfilesShow
     !insertmacro MUI_PAGE_INSTFILES
-  ; Finish page
-    !define MUI_PAGE_CUSTOMFUNCTION_PRE PageFastUpdatePre
-    !define MUI_FINISHPAGE_RUN
-    !define MUI_FINISHPAGE_RUN_FUNCTION AppExecAs
-    !define MUI_FINISHPAGE_LINK "Visit the VLC Gold website"
-    !define MUI_FINISHPAGE_LINK_LOCATION "https://github.com/oliver-bacon/vlc-gold"
-    !define MUI_FINISHPAGE_NOREBOOTSUPPORT
-    !insertmacro MUI_PAGE_FINISH
+    Page custom GoldDonePage
 
-; Uninstaller pages
-    !insertmacro MUI_UNPAGE_CONFIRM
-    !insertmacro MUI_UNPAGE_COMPONENTS
+; Uninstaller pages: Uninstall, Removing, Done
+    UninstPage custom un.GoldConfirmPage un.GoldConfirmLeave
+    !define MUI_PAGE_CUSTOMFUNCTION_PRE un.GoldInstfilesPre
+    !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.GoldInstfilesShow
     !insertmacro MUI_UNPAGE_INSTFILES
-    !insertmacro MUI_UNPAGE_FINISH
+    UninstPage custom un.GoldDonePage
 
   !addincludedir "languages"
   !define VLC_LANGFILE_FALLBACK "EnglishExtra.nsh"
@@ -255,6 +234,19 @@ RequestExecutionLevel admin
 ; installer          ;
 ;;;;;;;;;;;;;;;;;;;;;;
 
+; VLC Gold: shortcuts of older versions, in the Start menu folder shared with
+; VLC; the folder itself only goes when nothing else is left in it
+!macro RemoveOldStartMenuFolder
+  Delete "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_NAME}.lnk"
+  Delete "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_NAME} skinned.lnk"
+  Delete "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_NAME} - reset preferences and cache files.lnk"
+  IfFileExists "$SMPROGRAMS\${PRODUCT_PUBLISHER}\VLC media player.lnk" +4 0
+    Delete "$SMPROGRAMS\${PRODUCT_PUBLISHER}\Documentation.lnk"
+    Delete "$SMPROGRAMS\${PRODUCT_PUBLISHER}\Release Notes.lnk"
+    Delete "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_GROUP} Website.lnk"
+  RMDir "$SMPROGRAMS\${PRODUCT_PUBLISHER}"
+!macroend
+
 ${MementoSection} "$(Name_Section01)" SEC01
   SectionIn 1 2 3 RO
   SetShellVarContext all
@@ -373,20 +365,12 @@ ${MementoSectionEnd}
 
 ${MementoSection} "$(Name_Section02a)" SEC02a
   SectionIn 1 2 3
-  CreateDirectory "$SMPROGRAMS\${PRODUCT_PUBLISHER}"
-  CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_NAME}.lnk" \
+  ; VLC Gold: only the app itself, directly in the Start menu (no folder of
+  ; extra shortcuts)
+  CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}.lnk" \
     "$INSTDIR\vlc.exe" "" "$INSTDIR\vlc-gold.ico" 0
-  CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_NAME} skinned.lnk" \
-    "$INSTDIR\vlc.exe" "-Iskins" "$INSTDIR\vlc-gold.ico" 0
-  CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\Documentation.lnk" \
-    "$INSTDIR\Documentation.url"
-  CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\Release Notes.lnk" \
-    "$INSTDIR\NEWS.txt" ""
-  CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_GROUP} Website.lnk" \
-    "$INSTDIR\${PRODUCT_GROUP} Website.url"
-  CreateShortCut "$SMPROGRAMS\${PRODUCT_PUBLISHER}\${PRODUCT_NAME} - reset preferences and cache files.lnk" \
-    "$INSTDIR\vlc.exe" "--reset-config --reset-plugins-cache vlc://quit" \
-    "$INSTDIR\vlc-gold.ico" 0
+  ; the folder older VLC Gold versions created
+  !insertmacro RemoveOldStartMenuFolder
 ${MementoSectionEnd}
 
 ${MementoSection} "$(Name_Section02b)" SEC02b
@@ -542,19 +526,6 @@ ${MementoSectionEnd}
 
 ${MementoSectionDone}
 
-; Installer section descriptions
-!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC01} "$(Desc_Section01)"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC02a} "$(Desc_Section02a)"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC02b} "$(Desc_Section02b)"
-!ifdef INSTALL_ACTIVEX
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC04} "$(Desc_Section04)"
-!endif
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC05} "$(Desc_Section05)"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC06} "$(Desc_Section06)"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC07} "$(Desc_Section07)"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC08} "$(Desc_Section08)"
-!insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 ;;; Start function
 Function .onInit
@@ -615,161 +586,19 @@ WinOk:
     ${EndIf}
   ${EndIf}
 
-  !insertmacro MUI_LANGDLL_DISPLAY
-
-FunctionEnd
-
-;;; Page to upgrade / downgrade or customize the installation
-Function PageReinstall
-  ${If} $PreviousVersion == ""
-    Abort
-  ${EndIf}
-
+  ; VLC Gold: no language dialog (the language of Windows is used) and no
+  ; update page: an installed VLC Gold is updated over (same version: keep
+  ; the files and choose the options again; other version: remove it first)
   ${If} $PerformUpdate == 1
     StrCpy $ReinstallType 1
-    Abort
-  ${EndIf}
-
-  nsDialogs::Create /NOUNLOAD 1018
-  Pop $0
-
-  ${If} $PreviousVersionState == "newer"
-
-    !insertmacro MUI_HEADER_TEXT "$(Reinstall_Headline)" "$(Reinstall_HeadlineInstall)"
-    nsDialogs::CreateItem /NOUNLOAD STATIC ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} 0 0 0 100% 40 "$(Reinstall_MessageOlder)"
-    Pop $R0
-    nsDialogs::CreateItem /NOUNLOAD BUTTON ${BS_AUTORADIOBUTTON}|${BS_VCENTER}|${BS_MULTILINE}|${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS}|${WS_GROUP}|${WS_TABSTOP} 0 10 55 100% 30 "$(Reinstall_OptionUpgrade)"
-    Pop $ReinstallUninstallBtn
-    nsDialogs::CreateItem /NOUNLOAD BUTTON ${BS_AUTORADIOBUTTON}|${BS_TOP}|${BS_MULTILINE}|${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} 0 10 85 100% 50 "$(Reinstall_OptionAdvanced)"
-    Pop $R0
-
-    ${If} $ReinstallType == ""
-      StrCpy $ReinstallType 1
-    ${EndIf}
-
-  ${ElseIf} $PreviousVersionState == "older"
-
-    !insertmacro MUI_HEADER_TEXT "$(Reinstall_Headline)" "$(Reinstall_HeadlineInstall)"
-    nsDialogs::CreateItem /NOUNLOAD STATIC ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} 0 0 0 100% 40 "$(Reinstall_MessageNewer)"
-    Pop $R0
-    nsDialogs::CreateItem /NOUNLOAD BUTTON ${BS_AUTORADIOBUTTON}|${BS_VCENTER}|${BS_MULTILINE}|${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS}|${WS_GROUP}|${WS_TABSTOP} 0 10 55 100% 30 "$(Reinstall_OptionDowngrade)"
-    Pop $ReinstallUninstallBtn
-    nsDialogs::CreateItem /NOUNLOAD BUTTON ${BS_AUTORADIOBUTTON}|${BS_TOP}|${BS_MULTILINE}|${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} 0 10 85 100% 50 "$(Reinstall_OptionAdvanced)"
-    Pop $R0
-
-    ${If} $ReinstallType == ""
-      StrCpy $ReinstallType 1
-    ${EndIf}
-
-  ${ElseIf} $PreviousVersionState == "same"
-
-    !insertmacro MUI_HEADER_TEXT "$(Reinstall_Headline)" "$(Reinstall_HeadlineMaintenance)"
-    nsDialogs::CreateItem /NOUNLOAD STATIC ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} 0 0 0 100% 40 "$(Reinstall_MessageSame)"
-    Pop $R0
-    nsDialogs::CreateItem /NOUNLOAD BUTTON ${BS_AUTORADIOBUTTON}|${BS_VCENTER}|${BS_MULTILINE}|${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS}|${WS_GROUP}|${WS_TABSTOP} 0 10 55 100% 30 "$(Reinstall_OptionComponents)"
-    Pop $R0
-    nsDialogs::CreateItem /NOUNLOAD BUTTON ${BS_AUTORADIOBUTTON}|${BS_TOP}|${BS_MULTILINE}|${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} 0 10 85 100% 50 "$(Reinstall_OptionUninstall)"
-    Pop $ReinstallUninstallBtn
-
-    ${If} $ReinstallType == ""
-      StrCpy $ReinstallType 2
-    ${EndIf}
-
-  ${Else}
-
-    MessageBox MB_ICONSTOP "Unknown value of PreviousVersionState, aborting" /SD IDOK
-    Abort
-
-  ${EndIf}
-
-  ${If} $ReinstallType == "1"
-    SendMessage $ReinstallUninstallBtn ${BM_SETCHECK} 1 0
-  ${Else}
-    SendMessage $R0 ${BM_SETCHECK} 1 0
-  ${EndIf}
-
-  nsDialogs::Show
-
-FunctionEnd
-
-Function PageLeaveReinstall
-
-  SendMessage $ReinstallUninstallBtn ${BM_GETCHECK} 0 0 $R0
-  ${If} $R0 == 1
-    ; Option to uninstall old version selected
-    StrCpy $ReinstallType 1
-  ${Else}
-    ; Custom up/downgrade or add/remove/reinstall
-    StrCpy $ReinstallType 2
-  ${EndIf}
-
-  ${If} $ReinstallType == 1
-
-    ${If} $PreviousVersionState == "same"
-
-      Call RunUninstaller
-      Quit
-
-    ${EndIf}
-
-  ${EndIf}
-
-FunctionEnd
-
-Function RunUninstaller
-  ReadRegStr $R1 ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "UninstallString"
-  ${If} $R1 == ""
-    Return
-  ${EndIf}
-
-  ;Run uninstaller
-  HideWindow
-  ClearErrors
-
-  ExecWait '"$R1" _?=$INSTDIR'
-
-  IfErrors no_remove_uninstaller
-
-  IfFileExists "$INSTDIR\uninstall.exe" 0 no_remove_uninstaller
-    Delete "$R1"
-    RMDir $INSTDIR
-
-  no_remove_uninstaller:
-FunctionEnd
-
-Function PageSkipPre
-  ${If} $PerformUpdate == 1
-    Abort
   ${ElseIf} $PreviousVersion != ""
-    Abort
-  ${EndIf}
-FunctionEnd
-
-;;; Used during upgrade to skip most pages
-Function PageFastUpdatePre
-  ${If} $PerformUpdate == 1
-    Abort
-  ${EndIf}
-FunctionEnd
-
-Function PageComponentsPre
-  ClearErrors
-  ReadRegStr $0 ${MEMENTO_REGISTRY_ROOT} `${MEMENTO_REGISTRY_KEY}` MementoSectionUsed
-  ; Backward compatibility:
-  ; Don't skip the components page until Memento was able to save the user choices.
-  IfErrors done
-
-  ${If} $ReinstallType == 1
-    Abort
+    ${If} $PreviousVersionState == "same"
+      StrCpy $ReinstallType 2
+    ${Else}
+      StrCpy $ReinstallType 1
+    ${EndIf}
   ${EndIf}
 
-done:
-FunctionEnd
-
-Function PageDirectoryPre
-  ${If} $ReinstallType != ""
-    Abort
-  ${EndIf}
 FunctionEnd
 
 Function .OnInstSuccess
@@ -778,6 +607,8 @@ FunctionEnd
 
 ;; End function
 Section -Post
+  ; VLC Gold: go on to the Done page by itself
+  SetAutoClose true
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKLM "${PRODUCT_DIR_REGKEY}" "InstallDir" $INSTDIR
   WriteRegStr HKLM "${PRODUCT_DIR_REGKEY}" "Version" "${VLC_VERSION}"
@@ -811,6 +642,7 @@ SectionEnd
 
 Section "un.$(Name_Section91)" SEC91
   SectionIn 1 2 3 RO
+  SetAutoClose true
   SetShellVarContext all
 
   !insertmacro MacroAllExtensions DeleteContextMenu
@@ -852,8 +684,9 @@ Section "un.$(Name_Section91)" SEC91
   !undef Index
   Delete /REBOOTOK "$INSTDIR\npvlc.dll"
 
-  RMDir "$SMPROGRAMS\${PRODUCT_PUBLISHER}"
-  RMDir /r $SMPROGRAMS\${PRODUCT_PUBLISHER}
+  ; VLC Gold: only its own shortcuts; the VideoLAN folder may hold VLC's
+  Delete "$SMPROGRAMS\${PRODUCT_NAME}.lnk"
+  !insertmacro RemoveOldStartMenuFolder
 
   FileOpen $UninstallLog "$INSTDIR\uninstall.log" r
   UninstallLoop:
@@ -923,10 +756,6 @@ Section /o "un.$(Name_Section92)" SEC92
 SectionEnd
 
 ; Uninstaller section descriptions
-!insertmacro MUI_UNFUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC91} "$(Desc_Section91)"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC92} "$(Desc_Section92)"
-!insertmacro MUI_UNFUNCTION_DESCRIPTION_END
 
 Function un.onInit
 
@@ -935,3 +764,7 @@ Function un.onInit
   !insertmacro MUI_UNGETLANGUAGE
 
 FunctionEnd
+
+; VLC Gold: pages in the style of the app (after the sections: they use
+; their IDs)
+!include helpers\goldui.nsh
