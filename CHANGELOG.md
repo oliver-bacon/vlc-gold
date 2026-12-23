@@ -3,9 +3,35 @@
 All notable changes of VLC Gold. Versions use the tag scheme
 `redesign-vX.Y.Z`, so they cannot clash with VLC's own tags.
 
-## Unreleased
+## redesign-v1.0.1
+
+### Changed
+- Windows installer and uninstaller in the style of the app: a panel of steps on the left,
+  the dark theme's fonts and colors, flat buttons and custom checkboxes. An installed
+  VLC Gold is updated in place, and the language of Windows is used without asking
+- The Start menu gets a single "VLC Gold" shortcut instead of a folder; uninstalling
+  removes only VLC Gold's own shortcuts, no longer the whole VideoLAN folder
+- The rounded cone of the app icon is used everywhere: empty pages, Home without media
+  library, the update banner, onboarding, the minimal view and the top bar
+- Video cards: new videos get an accent dot instead of the corner triangle, the HD / 5.1
+  badges are small dark badges in the bottom left corner, and pictures have rounded corners
+- Videos watched to the end get a full accent bar in Videos › Folders
+- Subtitle settings: the font size, outline thickness, background opacity and subtitle
+  offset have a slider under their field
+- Player side panel: the media being played is highlighted and scrolled into view, the
+  folder button closes the panel when clicked again, and the panel fades out with the top
+  bar and the controls (it stays while the mouse is on it)
+- A folder of Home's "Frequently Visited Folders" that is in the library opens in
+  Videos › Folders instead of the file browser
 
 ### Fixed
+- Windows: a file opened from File Explorer plays in the running VLC Gold instead of
+  opening a second window that could not open the media library, also when a video is
+  already playing; the window comes to the front
+- Browsing a folder that holds a DVD (VIDEO_TS) showed "Loading..." forever; it is listed
+  as a folder now, and playing it still opens the DVD
+- The close button of the Effects, Bookmarks, Convert, Plugins and other windows and of
+  Media Information showed no X, only its red background on hover
 - Windows: VLC Gold could stay running without a window after quitting, and the next
   start opened a second VLC Gold with a broken library. Closing the window with a video
   open now quits after 3 s even if playback never reports that it stopped, and a process
