@@ -1032,21 +1032,11 @@ FocusScope {
 
                 Accessible.name: root._rowTitle(rowData)
 
-                // the media being played: accent tint and a bar on the left
+                // the media being played: accent tint
                 background: Rectangle {
                     radius: 4 * root.dp1
                     color: row.isCurrent ? Qt.alpha(root.accentColor, row.hovered ? 0.24 : 0.16)
                          : (row.hovered ? root.hoverColor : "transparent")
-
-                    Rectangle {
-                        visible: row.isCurrent
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 3 * root.dp1
-                        height: parent.height - 8 * root.dp1
-                        radius: width / 2
-                        color: root.accentColor
-                    }
                 }
 
                 contentItem: RowLayout {
@@ -1064,13 +1054,6 @@ FocusScope {
                             fillMode: Image.PreserveAspectCrop
                             visible: status === Image.Ready
                             asynchronous: true
-                        }
-                        // watched to the end: a full accent bar, as in the library
-                        Rectangle {
-                            visible: row.isWatched
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            height: 2 * root.dp1
-                            color: root.accentColor
                         }
                         Text {
                             anchors.centerIn: parent
